@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>KICK+ | Live Football Scores</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+/* ─────────────────────────── RESET ─────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;-webkit-tap-highlight-color:transparent}
+button{border:none;background:none;cursor:pointer;font-family:inherit}
+
+/* ─────────────────────────── TOKENS ─────────────────────────── */
+:root{
+  --bg:        #05080f;
+  --bg2:       #080d17;
+  --surface:   #0c1220;
+  --surface2:  #101929;
+  --border:    #182236;
+  --border2:   #1e2d45;
+  --text:      #ccd8ec;
+  --text2:     #7a92b0;
+  --text3:     #3d5270;
+  --live:      #00ff87;
+  --live2:     rgba(0,255,135,.12);
+  --live3:     rgba(0,255,135,.06);
+  --neon:      #00d4ff;
+  --neon2:     rgba(0,212,255,.12);
+  --neon3:     rgba(0,212,255,.05);
+  --gold:      #ffc044;
+  --red:       #ff4d6d;
+  --purple:    #a855f7;
+  --r:         10px;
+  --r2:        14px;
+  --fD:        'Barlow Condensed',sans-serif;
+  --fM:        'JetBrains Mono',monospace;
+  --fB:        'Barlow',sans-serif;
+}
+
+/* ─────────────────────────── BASE ─────────────────────────── */
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--fB);
+  min-height:100vh;
+  overflow-x:hidden;
+  padding-bottom:48px;
+}
+
+/* ─────────────────────────── BG GRID ─────────────────────────── */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(var(--border) 1px,transparent 1px),
+    linear-gradient(90deg,var(--border) 1px,transparent 1px);
+  background-size:40px 40px;
+  opacity:.35;
+  pointer-events:none;
+  z-index:0;
+}
+body::after{
+  content:'';
+  position:fixed;
+  top:-200px;left:50%;
+  transform:translateX(-50%);
+  width:700px;height:400px;
+  background:radial-gradient(ellipse,rgba(0,212,255,.06) 0%,transparent 70%);
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ─────────────────────────── WRAPPER ─────────────────────────── */
+.wrap{position:relative;z-index:1;max-width:500px;margin:0 auto;padding:0 14px}
+
+/* ─────────────────────────── HEADER ─────────────────────────── */
+header{
+  position:relative;z-index:1;
+  padding:18px 14px 0;
+  max-width:500px;
+  margin:0 auto;
+}
+.header-inner{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding-bottom:16px;
+  border-bottom:1px solid var(--border);
+}
+.logo{
+  display:flex;
+  align-items:baseline;
+  gap:0;
+}
+.logo-kick{
+  font-family:var(--fD);
+  font-size:2.2rem;
+  font-weight:800;
+  letter-spacing:1px;
+  color:#fff;
+  line-height:1;
+}
+.logo-plus{
+  font-family:var(--fD);
+  font-size:2.2rem;
+  font-weight:800;
+  color:var(--neon);
+  line-height:1;
+  text-shadow:0 0 20px rgba(0,212,255,.6),0 0 40px rgba(0,212,255,.3);
+}
+.logo-sub{
+  font-family:var(--fM);
+  font-size:.58rem;
+  color:var(--text3);
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  margin-top:3px;
+}
+.header-right{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:5px;
+}
+.live-global{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-family:var(--fM);
+  font-size:.62rem;
+  color:var(--live);
+  letter-spacing:.1em;
+}
+.pulse-dot{
+  width:7px;height:7px;
+  background:var(--live);
+  border-radius:50%;
+  flex-shrink:0;
+  position:relative;
+}
+.pulse-dot::after{
+  content:'';
+  position:absolute;
+  inset:-3px;
+  border-radius:50%;
+  background:var(--live);
+  opacity:.4;
+  animation:ripple 1.6s ease-out infinite;
+}
+@keyframes ripple{
+  0%{transform:scale(1);opacity:.4}
+  100%{transform:scale(3);opacity:0}
+}
+.timer-pill{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:20px;
+  padding:3px 10px;
+  font-family:var(--fM);
+  font-size:.6rem;
+  color:var(--text3);
+}
+#cd{color:var(--neon);font-weight:500}
+
+/* ─────────────────────────── LEAGUE FILTER ─────────────────────────── */
+.league-filter{
+  padding:10px 14px 0;
+  max-width:500px;
+  margin:0 auto;
+  display:flex;
+  gap:6px;
+  overflow-x:auto;
+  scrollbar-width:none;
+  -ms-overflow-style:none;
+}
+.league-filter::-webkit-scrollbar{display:none}
+.lf-btn{
+  flex-shrink:0;
+  padding:5px 12px;
+  border-radius:20px;
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--text3);
+  font-family:var(--fM);
+  font-size:.6rem;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  transition:all .2s;
+  white-space:nowrap;
+}
+.lf-btn:hover{border-color:var(--border2);color:var(--text2)}
+.lf-btn.active{
+  border-color:var(--neon);
+  color:var(--neon);
+  background:var(--neon3);
+}
+
+/* ─────────────────────────── TABS ─────────────────────────── */
+.tabs{
+  position:sticky;top:0;z-index:50;
+  padding:12px 14px;
+  max-width:500px;
+  margin:0 auto;
+  background:rgba(5,8,15,.92);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+}
+.tabs-inner{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  gap:6px;
+}
+.tab{
+  padding:10px 6px;
+  border-radius:var(--r);
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--text3);
+  font-family:var(--fM);
+  font-size:.65rem;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  text-align:center;
+  transition:all .22s;
+  position:relative;
+  overflow:hidden;
+}
+.tab::before{
+  content:'';
+  position:absolute;inset:0;
+  background:var(--neon3);
+  opacity:0;
+  transition:opacity .2s;
+}
+.tab:hover::before{opacity:1}
+.tab-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.tab-day{font-size:.58rem;color:var(--text3)}
+.tab-name{font-size:.72rem;font-weight:500}
+.tab-badge{
+  display:inline-flex;
+  align-items:center;justify-content:center;
+  min-width:18px;height:16px;
+  padding:0 5px;
+  border-radius:20px;
+  background:var(--border2);
+  color:var(--text3);
+  font-size:.55rem;
+  transition:all .2s;
+}
+.tab.active{
+  border-color:var(--neon);
+  color:var(--neon);
+}
+.tab.active .tab-day{color:rgba(0,212,255,.6)}
+.tab.active .tab-name{color:var(--neon)}
+.tab.active .tab-badge{background:var(--neon);color:#000}
+.tab.today-tab.active{border-color:var(--live)}
+.tab.today-tab.active .tab-name{color:var(--live)}
+.tab.today-tab.active .tab-badge{background:var(--live);color:#000}
+
+/* ─────────────────────────── CONTENT ─────────────────────────── */
+#content{min-height:200px;padding-top:4px}
+
+/* ─────────────────────────── LEAGUE SECTION ─────────────────────────── */
+.league-section{margin-bottom:4px}
+.league-head{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:14px 14px 8px;
+  max-width:500px;
+  margin:0 auto;
+}
+.league-icon{font-size:1.1rem}
+.league-title{
+  font-family:var(--fM);
+  font-size:.62rem;
+  letter-spacing:.15em;
+  text-transform:uppercase;
+  color:var(--text3);
+}
+.league-divider{flex:1;height:1px;background:var(--border)}
+.league-live-count{
+  font-family:var(--fM);
+  font-size:.55rem;
+  color:var(--live);
+  background:var(--live3);
+  border:1px solid rgba(0,255,135,.2);
+  border-radius:20px;
+  padding:2px 7px;
+}
+
+/* ─────────────────────────── MATCH CARD ─────────────────────────── */
+.cards{
+  padding:0 14px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--r2);
+  padding:14px 16px 12px;
+  position:relative;
+  overflow:hidden;
+  transition:border-color .3s,background .3s,transform .15s;
+}
+.card:active{transform:scale(.99)}
+.card-glow{
+  position:absolute;
+  left:0;top:0;bottom:0;
+  width:3px;
+  border-radius:3px 0 0 3px;
+  background:var(--border2);
+  transition:background .3s;
+}
+.card.is-live .card-glow{
+  background:var(--live);
+  box-shadow:0 0 12px rgba(0,255,135,.5);
+}
+.card.is-final .card-glow{background:var(--text3)}
+.card.is-sched .card-glow{background:var(--neon)}
+.card.is-live{
+  border-color:rgba(0,255,135,.2);
+  background:linear-gradient(135deg,rgba(0,255,135,.04),var(--surface));
+}
+.card-top{
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:8px;
+}
+/* Team */
+.team{display:flex;flex-direction:column;gap:2px}
+.team.away{align-items:flex-end;text-align:right}
+.team-name{
+  font-family:var(--fB);
+  font-size:.88rem;
+  font-weight:600;
+  color:var(--text);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:140px;
+  transition:color .3s;
+}
+.team-code{
+  font-family:var(--fM);
+  font-size:.58rem;
+  color:var(--text3);
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.team.winner .team-name{color:#fff;font-weight:700}
+.team.loser .team-name{color:var(--text3)}
+
+/* Score */
+.score-block{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  min-width:90px;
+}
+.score-line{
+  font-family:var(--fD);
+  font-size:2.1rem;
+  font-weight:700;
+  letter-spacing:6px;
+  line-height:1;
+  color:#fff;
+}
+.score-line.live-color{
+  color:var(--live);
+  text-shadow:0 0 20px rgba(0,255,135,.4);
+}
+.status-tag{
+  font-family:var(--fM);
+  font-size:.58rem;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  padding:3px 9px;
+  border-radius:20px;
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+.tag-live{
+  background:var(--live2);
+  color:var(--live);
+  border:1px solid rgba(0,255,135,.35);
+}
+.tag-final{
+  background:transparent;
+  color:var(--text3);
+  border:1px solid var(--border2);
+}
+.tag-sched{
+  background:var(--neon3);
+  color:var(--neon);
+  border:1px solid rgba(0,212,255,.25);
+}
+.tag-soon{
+  background:rgba(255,192,68,.08);
+  color:var(--gold);
+  border:1px solid rgba(255,192,68,.3);
+}
+.match-clock{
+  font-family:var(--fM);
+  font-size:.7rem;
+  font-weight:500;
+  color:var(--live);
+  animation:flash 2s ease-in-out infinite;
+}
+@keyframes flash{0%,100%{opacity:1}50%{opacity:.6}}
+.kick-time{
+  font-family:var(--fM);
+  font-size:.62rem;
+  color:var(--text3);
+}
+
+/* Card footer */
+.card-footer{
+  margin-top:9px;
+  padding-top:8px;
+  border-top:1px solid var(--border);
+}
+.prob-row{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  align-items:center;
+  gap:4px;
+}
+.prob-team{
+  font-family:var(--fM);
+  font-size:.58rem;
+  color:var(--text3);
+}
+.prob-team.right{text-align:right}
+.prob-bar-wrap{
+  height:3px;
+  background:var(--border2);
+  border-radius:2px;
+  overflow:hidden;
+  position:relative;
+}
+.prob-bar-fill{
+  height:100%;
+  border-radius:2px;
+  background:linear-gradient(90deg,var(--neon),var(--live));
+  transition:width .8s ease;
+}
+.prob-nums{
+  display:flex;
+  justify-content:space-between;
+  font-family:var(--fM);
+  font-size:.56rem;
+  color:var(--text3);
+  margin-top:3px;
+}
+.prob-nums .draw{color:var(--gold)}
+
+/* ─────────────────────────── EMPTY ─────────────────────────── */
+.empty{
+  text-align:center;
+  padding:64px 20px;
+}
+.empty-icon{font-size:2.8rem;margin-bottom:14px;opacity:.5}
+.empty-text{
+  font-family:var(--fM);
+  font-size:.72rem;
+  color:var(--text3);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+}
+
+/* ─────────────────────────── FOOTER ─────────────────────────── */
+.footer{
+  padding:16px 14px 0;
+  max-width:500px;
+  margin:0 auto;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-family:var(--fM);
+  font-size:.58rem;
+  color:var(--text3);
+  border-top:1px solid var(--border);
+}
+#last-up{color:var(--neon)}
+
+/* ─────────────────────────── LOADER ─────────────────────────── */
+.loader{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:70px 20px;
+  gap:14px;
+  font-family:var(--fM);
+  font-size:.65rem;
+  color:var(--text3);
+  letter-spacing:.15em;
+  text-transform:uppercase;
+}
+.spin{
+  width:32px;height:32px;
+  border:2px solid var(--border2);
+  border-top-color:var(--neon);
+  border-radius:50%;
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ─────────────────────────── SCROLLBAR ─────────────────────────── */
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* ─────────────────────────── ANIMATIONS ─────────────────────────── */
+.card-enter{animation:cardIn .3s ease forwards}
+@keyframes cardIn{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div>
+      <a href="https://kick.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-block;">
+        <div class="logo">
+          <span class="logo-kick">KICK</span><span class="logo-plus">+</span>
+        </div>
+        <div class="logo-sub">Live Football Scores</div>
+      </a>
+    </div>
+    <div class="header-right">
+      <div class="live-global">
+        <span class="pulse-dot"></span>
+        <span id="live-count-txt">LIVE</span>
+      </div>
+      <div class="timer-pill">
+        ↺ REFRESH IN <span id="cd">60</span>s
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- LEAGUE FILTER -->
+<div class="league-filter" id="league-filter">
+  <button class="lf-btn active" data-league="all">All</button>
+  <button class="lf-btn" data-league="epl">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League</button>
+  <button class="lf-btn" data-league="laliga">🇪🇸 La Liga</button>
+  <button class="lf-btn" data-league="ucl">⭐ Champions League</button>
+</div>
+
+<!-- TABS -->
+<nav class="tabs">
+  <div class="tabs-inner">
+    <button class="tab" data-tab="yesterday" onclick="switchTab('yesterday')">
+      <div class="tab-inner">
+        <span class="tab-day" id="yd-date">—</span>
+        <span class="tab-name">Yesterday</span>
+        <span class="tab-badge" id="cnt-yd">0</span>
+      </div>
+    </button>
+    <button class="tab today-tab active" data-tab="today" onclick="switchTab('today')">
+      <div class="tab-inner">
+        <span class="tab-day" id="td-date">—</span>
+        <span class="tab-name">Today</span>
+        <span class="tab-badge" id="cnt-td">0</span>
+      </div>
+    </button>
+    <button class="tab" data-tab="tomorrow" onclick="switchTab('tomorrow')">
+      <div class="tab-inner">
+        <span class="tab-day" id="tm-date">—</span>
+        <span class="tab-name">Tomorrow</span>
+        <span class="tab-badge" id="cnt-tm">0</span>
+      </div>
+    </button>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<div id="content">
+  <div class="loader"><div class="spin"></div>LOADING FIXTURES…</div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <span>KICK+ · Live Scores</span>
+  <span>Updated: <span id="last-up">—</span></span>
+</div>
+<div style="text-align:center;padding:10px 0 18px;font-family:var(--fM);font-size:.6rem;color:var(--text3);letter-spacing:.15em;text-transform:uppercase;position:relative;z-index:1;">
+  Created by <span style="color:var(--neon);font-weight:500;">Anni</span>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════
+   DATA — seeded from real API fetch
+══════════════════════════════════════════════ */
+const SEED = {
+  epl: {
+    name:"Premier League", icon:"🏴󠁧󠁢󠁥󠁮󠁧󠁿", key:"epl",
+    games:[
+      {id:"e1",status:"final",  home:"Brighton",          homeCode:"BRI", away:"Chelsea FC",           awayCode:"CFC", homeScore:3,awayScore:0, time:"2026-04-21T19:00:00Z"},
+      {id:"e2",status:"final",  home:"AFC Bournemouth",   homeCode:"BOU", away:"Leeds United",          awayCode:"LEE", homeScore:2,awayScore:2, time:"2026-04-22T19:00:00Z"},
+      {id:"e3",status:"final",  home:"Burnley FC",        homeCode:"BUR", away:"Manchester City",       awayCode:"MCI", homeScore:0,awayScore:1, time:"2026-04-22T19:00:00Z"},
+      {id:"e4",status:"final",  home:"Sunderland AFC",    homeCode:"SUN", away:"Nottingham Forest",     awayCode:"NFO", homeScore:0,awayScore:5, time:"2026-04-24T19:00:00Z"},
+      {id:"e5",status:"final",  home:"Fulham FC",         homeCode:"FUL", away:"Aston Villa",           awayCode:"AVL", homeScore:1,awayScore:0, time:"2026-04-25T11:30:00Z"},
+      {id:"e6",status:"final",  home:"Liverpool FC",      homeCode:"LFC", away:"Crystal Palace",        awayCode:"CRY", homeScore:3,awayScore:1, time:"2026-04-25T14:00:00Z"},
+      {id:"e7",status:"final",  home:"West Ham United",   homeCode:"WHU", away:"Everton FC",            awayCode:"EVE", homeScore:2,awayScore:1, time:"2026-04-25T14:00:00Z"},
+      {id:"e8",status:"final",  home:"Wolverhampton",     homeCode:"WOL", away:"Tottenham Hotspur",     awayCode:"TOT", homeScore:0,awayScore:1, time:"2026-04-25T14:00:00Z"},
+      {id:"e9",status:"final",  home:"Arsenal FC",        homeCode:"ARS", away:"Newcastle United",      awayCode:"NEW", homeScore:1,awayScore:0, time:"2026-04-25T16:30:00Z"},
+      {id:"e10",status:"final", home:"Manchester United", homeCode:"MUN", away:"Brentford FC",          awayCode:"BRE", homeScore:2,awayScore:1, time:"2026-04-27T19:00:00Z"},
+      {id:"e11",status:"scheduled",home:"Leeds United",   homeCode:"LEE", away:"Burnley FC",            awayCode:"BUR", homeScore:0,awayScore:0, time:"2026-05-01T19:00:00Z", prob:{home:69.3,away:12.1,draw:18.6}},
+      {id:"e12",status:"scheduled",home:"Brentford FC",   homeCode:"BRE", away:"West Ham United",       awayCode:"WHU", homeScore:0,awayScore:0, time:"2026-05-02T14:00:00Z", prob:{home:49.5,away:25.9,draw:24.6}},
+      {id:"e13",status:"scheduled",home:"Newcastle United",homeCode:"NEW",away:"Brighton",              awayCode:"BRI", homeScore:0,awayScore:0, time:"2026-05-02T14:00:00Z", prob:{home:38,away:35.9,draw:26.1}},
+      {id:"e14",status:"scheduled",home:"Wolverhampton", homeCode:"WOL", away:"Sunderland AFC",         awayCode:"SUN", homeScore:0,awayScore:0, time:"2026-05-02T14:00:00Z", prob:{home:28.7,away:43.4,draw:27.9}},
+      {id:"e15",status:"scheduled",home:"Arsenal FC",    homeCode:"ARS", away:"Fulham FC",              awayCode:"FUL", homeScore:0,awayScore:0, time:"2026-05-02T16:30:00Z", prob:{home:65.3,away:14.1,draw:20.6}},
+      {id:"e16",status:"scheduled",home:"AFC Bournemouth",homeCode:"BOU",away:"Crystal Palace",         awayCode:"CRY", homeScore:0,awayScore:0, time:"2026-05-03T13:00:00Z", prob:{home:60,away:18,draw:22}},
+      {id:"e17",status:"scheduled",home:"Manchester United",homeCode:"MUN",away:"Liverpool FC",         awayCode:"LFC", homeScore:0,awayScore:0, time:"2026-05-03T14:30:00Z", prob:{home:41.3,away:33.8,draw:24.9}},
+      {id:"e18",status:"scheduled",home:"Aston Villa",   homeCode:"AVL", away:"Tottenham Hotspur",      awayCode:"TOT", homeScore:0,awayScore:0, time:"2026-05-03T18:00:00Z", prob:{home:44.6,away:29.3,draw:26.1}},
+      {id:"e19",status:"scheduled",home:"Chelsea FC",    homeCode:"CFC", away:"Nottingham Forest",      awayCode:"NFO", homeScore:0,awayScore:0, time:"2026-05-04T14:00:00Z", prob:{home:55.9,away:20.5,draw:23.6}},
+      {id:"e20",status:"scheduled",home:"Everton FC",    homeCode:"EVE", away:"Manchester City",        awayCode:"MCI", homeScore:0,awayScore:0, time:"2026-05-04T19:00:00Z", prob:{home:15,away:65.5,draw:19.5}},
+    ]
+  },
+  laliga: {
+    name:"La Liga", icon:"🇪🇸", key:"laliga",
+    games:[
+      {id:"l1",status:"final",  home:"Real Betis",        homeCode:"RBB", away:"Real Madrid",           awayCode:"RMA", homeScore:1,awayScore:1, time:"2026-04-24T19:00:00Z"},
+      {id:"l2",status:"final",  home:"Alaves",            homeCode:"ALA", away:"Mallorca",               awayCode:"MAL", homeScore:2,awayScore:1, time:"2026-04-25T12:00:00Z"},
+      {id:"l3",status:"final",  home:"Getafe CF",         homeCode:"GET", away:"FC Barcelona",           awayCode:"BAR", homeScore:0,awayScore:2, time:"2026-04-25T14:15:00Z"},
+      {id:"l4",status:"final",  home:"Valencia CF",       homeCode:"VCF", away:"Girona FC",              awayCode:"GIR", homeScore:2,awayScore:1, time:"2026-04-25T16:30:00Z"},
+      {id:"l5",status:"final",  home:"Atletico Madrid",   homeCode:"ATM", away:"Athletic Bilbao",        awayCode:"ATH", homeScore:3,awayScore:2, time:"2026-04-25T19:00:00Z"},
+      {id:"l6",status:"final",  home:"Rayo Vallecano",    homeCode:"RVC", away:"Real Sociedad",          awayCode:"RSO", homeScore:3,awayScore:3, time:"2026-04-26T12:00:00Z"},
+      {id:"l7",status:"final",  home:"Real Oviedo",       homeCode:"OVI", away:"Elche CF",               awayCode:"ELC", homeScore:1,awayScore:2, time:"2026-04-26T14:15:00Z"},
+      {id:"l8",status:"final",  home:"CA Osasuna",        homeCode:"OSA", away:"Sevilla FC",             awayCode:"SEV", homeScore:2,awayScore:1, time:"2026-04-26T16:30:00Z"},
+      {id:"l9",status:"final",  home:"Villarreal CF",     homeCode:"VIL", away:"RC Celta de Vigo",       awayCode:"RCC", homeScore:2,awayScore:1, time:"2026-04-26T19:00:00Z"},
+      {id:"l10",status:"final", home:"Espanyol",          homeCode:"ESP", away:"Levante UD",             awayCode:"LEV", homeScore:0,awayScore:0, time:"2026-04-27T19:00:00Z"},
+      {id:"l11",status:"scheduled",home:"Girona FC",      homeCode:"GIR", away:"Mallorca",              awayCode:"MAL", homeScore:0,awayScore:0, time:"2026-05-01T19:00:00Z", prob:{home:46.8,away:25.9,draw:27.3}},
+      {id:"l12",status:"scheduled",home:"Villarreal CF",  homeCode:"VIL", away:"Levante UD",            awayCode:"LEV", homeScore:0,awayScore:0, time:"2026-05-02T12:00:00Z", prob:{home:56.7,away:21.2,draw:22.1}},
+      {id:"l13",status:"scheduled",home:"Valencia CF",    homeCode:"VCF", away:"Atletico Madrid",        awayCode:"ATM", homeScore:0,awayScore:0, time:"2026-05-02T14:15:00Z", prob:{home:52.8,away:22.4,draw:24.8}},
+      {id:"l14",status:"scheduled",home:"Alaves",         homeCode:"ALA", away:"Athletic Bilbao",        awayCode:"ATH", homeScore:0,awayScore:0, time:"2026-05-02T16:30:00Z", prob:{home:34.9,away:37.1,draw:28}},
+      {id:"l15",status:"scheduled",home:"CA Osasuna",     homeCode:"OSA", away:"FC Barcelona",           awayCode:"BAR", homeScore:0,awayScore:0, time:"2026-05-02T19:00:00Z", prob:{home:21.2,away:55.5,draw:23.3}},
+      {id:"l16",status:"scheduled",home:"RC Celta",       homeCode:"RCC", away:"Elche CF",               awayCode:"ELC", homeScore:0,awayScore:0, time:"2026-05-03T12:00:00Z", prob:{home:54,away:21.7,draw:24.3}},
+      {id:"l17",status:"scheduled",home:"Getafe CF",      homeCode:"GET", away:"Rayo Vallecano",          awayCode:"RVC", homeScore:0,awayScore:0, time:"2026-05-03T14:15:00Z", prob:{home:48.7,away:21.9,draw:29.4}},
+      {id:"l18",status:"scheduled",home:"Real Betis",     homeCode:"RBB", away:"Real Oviedo",            awayCode:"OVI", homeScore:0,awayScore:0, time:"2026-05-03T16:30:00Z", prob:{home:61.4,away:16.1,draw:22.5}},
+      {id:"l19",status:"scheduled",home:"Espanyol",       homeCode:"ESP", away:"Real Madrid",             awayCode:"RMA", homeScore:0,awayScore:0, time:"2026-05-03T19:00:00Z", prob:{home:21,away:55.2,draw:23.8}},
+      {id:"l20",status:"scheduled",home:"Sevilla FC",     homeCode:"SEV", away:"Real Sociedad",           awayCode:"RSO", homeScore:0,awayScore:0, time:"2026-05-04T19:00:00Z", prob:{home:40.1,away:32.4,draw:27.5}},
+    ]
+  },
+  ucl: {
+    name:"Champions League", icon:"⭐", key:"ucl",
+    games:[
+      {id:"c1",status:"final",  home:"Real Madrid",       homeCode:"RMA", away:"Bayern Munich",          awayCode:"BMU", homeScore:1,awayScore:2, time:"2026-04-07T19:00:00Z"},
+      {id:"c2",status:"final",  home:"Sporting CP",       homeCode:"SPO", away:"Arsenal FC",             awayCode:"ARS", homeScore:0,awayScore:1, time:"2026-04-07T19:00:00Z"},
+      {id:"c3",status:"final",  home:"PSG",               homeCode:"PSG", away:"Liverpool FC",           awayCode:"LFC", homeScore:2,awayScore:0, time:"2026-04-08T19:00:00Z"},
+      {id:"c4",status:"final",  home:"FC Barcelona",      homeCode:"BAR", away:"Atletico Madrid",        awayCode:"ATM", homeScore:0,awayScore:2, time:"2026-04-08T19:00:00Z"},
+      {id:"c5",status:"final",  home:"Liverpool FC",      homeCode:"LFC", away:"PSG",                    awayCode:"PSG", homeScore:0,awayScore:2, time:"2026-04-14T19:00:00Z"},
+      {id:"c6",status:"final",  home:"Atletico Madrid",   homeCode:"ATM", away:"FC Barcelona",           awayCode:"BAR", homeScore:1,awayScore:2, time:"2026-04-14T19:00:00Z"},
+      {id:"c7",status:"final",  home:"Bayern Munich",     homeCode:"BMU", away:"Real Madrid",            awayCode:"RMA", homeScore:4,awayScore:3, time:"2026-04-15T19:00:00Z"},
+      {id:"c8",status:"final",  home:"Arsenal FC",        homeCode:"ARS", away:"Sporting CP",            awayCode:"SPO", homeScore:0,awayScore:0, time:"2026-04-15T19:00:00Z"},
+      {id:"c9",status:"final",  home:"PSG",               homeCode:"PSG", away:"Bayern Munich",          awayCode:"BMU", homeScore:5,awayScore:4, time:"2026-04-28T19:00:00Z"},
+      {id:"c10",status:"final", home:"Atletico Madrid",   homeCode:"ATM", away:"Arsenal FC",             awayCode:"ARS", homeScore:1,awayScore:1, time:"2026-04-29T19:00:00Z"},
+      {id:"c11",status:"scheduled",home:"Arsenal FC",     homeCode:"ARS", away:"Atletico Madrid",        awayCode:"ATM", homeScore:0,awayScore:0, time:"2026-05-05T19:00:00Z", prob:{home:58.7,away:17.6,draw:23.7}},
+      {id:"c12",status:"scheduled",home:"Bayern Munich",  homeCode:"BMU", away:"PSG",                    awayCode:"PSG", homeScore:0,awayScore:0, time:"2026-05-06T19:00:00Z", prob:{home:57.1,away:23.6,draw:19.3}},
+    ]
+  }
+};
+
+/* ══════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════ */
+let activeTab    = 'today';
+let activeLeague = 'all';
+let countdown    = 60;
+let cdTimer, refreshTimer;
+
+/* ══════════════════════════════════════════════
+   DATE HELPERS
+══════════════════════════════════════════════ */
+function today()    { return new Date(); }
+function dateStr(d) { return d.toISOString().slice(0,10); }
+function addDays(d,n){ const r=new Date(d);r.setDate(r.getDate()+n);return r; }
+
+const NOW       = today();
+const todayStr  = dateStr(NOW);
+const ydStr     = dateStr(addDays(NOW,-1));
+const tmStr     = dateStr(addDays(NOW,+1));
+
+function gameDay(g){ return g.time.slice(0,10); }
+
+function getTabGames(tab){
+  const ds = tab==='yesterday'?ydStr : tab==='today'?todayStr : tmStr;
+  const allGames=[];
+  const leagueKeys = activeLeague==='all' ? ['epl','laliga','ucl'] : [activeLeague];
+  leagueKeys.forEach(k=>{
+    const league=SEED[k];
+    league.games.filter(g=>gameDay(g)===ds).forEach(g=>{
+      allGames.push({...g, leagueKey:k, leagueName:league.name, leagueIcon:league.icon});
+    });
+  });
+  return allGames;
+}
+
+function fmtTime(isoStr){
+  const d=new Date(isoStr);
+  return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:true});
+}
+
+function fmtDayShort(dStr){
+  const d=new Date(dStr+'T12:00:00');
+  return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
+}
+
+/* Simulate live minutes for demo */
+function liveMins(g){
+  if(g.status!=='live') return '';
+  return Math.floor(Math.random()*45+1)+"'";
+}
+
+/* ══════════════════════════════════════════════
+   RENDER
+══════════════════════════════════════════════ */
+function countAll(){
+  return {
+    yd: getGamesForTab('yesterday').length,
+    td: getGamesForTab('today').length,
+    tm: getGamesForTab('tomorrow').length
+  };
+}
+function getGamesForTab(tab){
+  const ds=tab==='yesterday'?ydStr:tab==='today'?todayStr:tmStr;
+  const out=[];
+  ['epl','laliga','ucl'].forEach(k=>{
+    SEED[k].games.filter(g=>gameDay(g)===ds).forEach(g=>{
+      out.push({...g,leagueKey:k,leagueName:SEED[k].name,leagueIcon:SEED[k].icon});
+    });
+  });
+  return out;
+}
+
+function updateCounts(){
+  const yd=getGamesForTab('yesterday').length;
+  const td=getGamesForTab('today').length;
+  const tm=getGamesForTab('tomorrow').length;
+  document.getElementById('cnt-yd').textContent=yd||'0';
+  document.getElementById('cnt-td').textContent=td||'0';
+  document.getElementById('cnt-tm').textContent=tm||'0';
+
+  document.getElementById('yd-date').textContent=fmtDayShort(ydStr);
+  document.getElementById('td-date').textContent=fmtDayShort(todayStr);
+  document.getElementById('tm-date').textContent=fmtDayShort(tmStr);
+}
+
+function render(){
+  updateCounts();
+  const games=getTabGames(activeTab);
+  const liveN=games.filter(g=>g.status==='live').length;
+  document.getElementById('live-count-txt').textContent=
+    liveN>0?`${liveN} LIVE`:'LIVE';
+
+  const content=document.getElementById('content');
+  if(!games.length){
+    content.innerHTML=`<div class="empty">
+      <div class="empty-icon">⚽</div>
+      <div class="empty-text">No fixtures for this day</div>
+    </div>`;
+    return;
+  }
+
+  /* Group by league */
+  const leagueOrder=['epl','laliga','ucl'];
+  const grouped={};
+  games.forEach(g=>{
+    if(!grouped[g.leagueKey]) grouped[g.leagueKey]=[];
+    grouped[g.leagueKey].push(g);
+  });
+
+  let html='';
+  leagueOrder.forEach(k=>{
+    if(!grouped[k]) return;
+    const league=SEED[k];
+    const gs=grouped[k];
+    const liveInLeague=gs.filter(g=>g.status==='live').length;
+    html+=`<div class="league-section">
+      <div class="league-head">
+        <span class="league-icon">${league.icon}</span>
+        <span class="league-title">${league.name}</span>
+        <div class="league-divider"></div>
+        ${liveInLeague>0?`<span class="league-live-count">${liveInLeague} LIVE</span>`:''}
+      </div>
+      <div class="cards">`;
+    gs.forEach((g,i)=>{
+      html+=buildCard(g,i);
+    });
+    html+=`</div></div>`;
+  });
+
+  content.innerHTML=html;
+  /* Stagger animate */
+  document.querySelectorAll('.card').forEach((el,i)=>{
+    el.style.animationDelay=`${i*35}ms`;
+    el.classList.add('card-enter');
+  });
+
+  /* Update footer */
+  document.getElementById('last-up').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+
+function buildCard(g, idx){
+  const isLive   = g.status==='live';
+  const isFinal  = g.status==='final';
+  const isSched  = g.status==='scheduled';
+
+  /* Determine winner/loser */
+  let homeClass='', awayClass='';
+  if(isFinal && g.homeScore!==g.awayScore){
+    homeClass=g.homeScore>g.awayScore?'winner':'loser';
+    awayClass=g.awayScore>g.homeScore?'winner':'loser';
+  }
+
+  /* Score display */
+  const scoreTxt=`${g.homeScore} <span style="opacity:.35">-</span> ${g.awayScore}`;
+  const scoreColorClass=isLive?'live-color':'';
+
+  /* Status tag */
+  let statusTag='';
+  if(isLive){
+    statusTag=`<div class="status-tag tag-live"><span class="pulse-dot" style="width:6px;height:6px"></span>LIVE</div>
+               <div class="match-clock">72'</div>`;
+  } else if(isFinal){
+    statusTag=`<div class="status-tag tag-final">FT</div>`;
+  } else {
+    /* Check if within 30min */
+    const kickMs=new Date(g.time).getTime()-Date.now();
+    const soonTag=kickMs>0&&kickMs<1800000;
+    statusTag=`<div class="status-tag ${soonTag?'tag-soon':'tag-sched'}">${fmtTime(g.time)}</div>`;
+  }
+
+  /* Probability bar for scheduled */
+  let probSection='';
+  if(isSched && g.prob){
+    const p=g.prob;
+    const barW=Math.round(p.home);
+    probSection=`<div class="card-footer">
+      <div class="prob-row">
+        <span class="prob-team">${g.homeCode}</span>
+        <div class="prob-bar-wrap"><div class="prob-bar-fill" style="width:${barW}%"></div></div>
+        <span class="prob-team right">${g.awayCode}</span>
+      </div>
+      <div class="prob-nums">
+        <span>${p.home}%</span>
+        <span class="draw">Draw ${p.draw}%</span>
+        <span>${p.away}%</span>
+      </div>
+    </div>`;
+  }
+
+  const cardClass=`card ${isLive?'is-live':isFinal?'is-final':'is-sched'}`;
+
+  return `<div class="${cardClass}">
+    <div class="card-glow"></div>
+    <div class="card-top">
+      <div class="team home ${homeClass}">
+        <div class="team-name">${g.home}</div>
+        <div class="team-code">${g.homeCode}</div>
+      </div>
+      <div class="score-block">
+        <div class="score-line ${scoreColorClass}">${scoreTxt}</div>
+        ${statusTag}
+      </div>
+      <div class="team away ${awayClass}">
+        <div class="team-name">${g.away}</div>
+        <div class="team-code">${g.awayCode}</div>
+      </div>
+    </div>
+    ${probSection}
+  </div>`;
+}
+
+/* ══════════════════════════════════════════════
+   TAB + LEAGUE SWITCHING
+══════════════════════════════════════════════ */
+function switchTab(tab){
+  activeTab=tab;
+  document.querySelectorAll('.tab').forEach(el=>{
+    el.classList.toggle('active', el.dataset.tab===tab);
+  });
+  render();
+}
+
+document.getElementById('league-filter').addEventListener('click',e=>{
+  const btn=e.target.closest('.lf-btn');
+  if(!btn) return;
+  activeLeague=btn.dataset.league;
+  document.querySelectorAll('.lf-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+});
+
+/* ══════════════════════════════════════════════
+   COUNTDOWN + AUTO REFRESH
+══════════════════════════════════════════════ */
+function startCountdown(){
+  clearInterval(cdTimer);
+  countdown=60;
+  document.getElementById('cd').textContent=countdown;
+  cdTimer=setInterval(()=>{
+    countdown--;
+    document.getElementById('cd').textContent=countdown;
+    if(countdown<=0){
+      countdown=60;
+      render(); /* re-render simulates live refresh */
+    }
+  },1000);
+}
+
+/* ══════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════ */
+render();
+startCountdown();
+</script>
+</body>
+</html>
